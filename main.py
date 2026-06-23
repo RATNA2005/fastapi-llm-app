@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from llm_client import generate_response
@@ -10,16 +10,20 @@ from prompt import (
 
 app = FastAPI()
 
+
 class Summarize(BaseModel):
     text: str
+
 
 class Translate(BaseModel):
     text: str
     language: str
 
+
 class Rewrite(BaseModel):
     text: str
     tone: str
+
 
 @app.get("/")
 async def root():
@@ -32,8 +36,15 @@ async def summarize(request: Summarize):
         prompt = summarize_prompt(request.text)
         result = generate_response(prompt)
         return {"summary": result}
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
     except Exception as e:
-        return {"error": str(e)}
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to summarize text: {str(e)}"
+        )
 
 
 @app.post("/translate")
@@ -42,8 +53,15 @@ async def translate(request: Translate):
         prompt = translate_prompt(request.text, request.language)
         result = generate_response(prompt)
         return {"translation": result}
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
     except Exception as e:
-        return {"error": str(e)}
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to translate text: {str(e)}"
+        )
 
 
 @app.post("/rewrite")
@@ -52,5 +70,12 @@ async def rewrite(request: Rewrite):
         prompt = rewrite_prompt(request.text, request.tone)
         result = generate_response(prompt)
         return {"rewrite": result}
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
     except Exception as e:
-        return {"error": str(e)}
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to rewrite text: {str(e)}"
+        )
